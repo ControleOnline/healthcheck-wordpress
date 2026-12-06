@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/ControleOnline/healthcheck-sdk/master/schema/health.schema.json",
+  "title": "Controle Online health report (contract v1)",
+  "description": "Response of a healthcheck endpoint (SDK, WordPress plugin, frontends). HTTP 200 for ok/degraded, 503 for down. Blocks that cannot be read are omitted. Never contains paths, secrets or dependency versions.",
+  "type": "object",
+  "required": ["status", "version", "timestamp"],
+  "properties": {
+    "status": {"type": "string", "enum": ["ok", "degraded", "down"]},
+    "version": {"type": "string", "minLength": 1, "maxLength": 64, "description": "Application version."},
+    "timestamp": {"type": "string", "format": "date-time"},
+    "checks": {
+      "type": "object",
+      "propertyNames": {"pattern": "^[a-z0-9_.-]{1,40}$"},
+      "additionalProperties": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {
+          "status": {"type": "string", "enum": ["ok", "degraded", "down"]},
+          "duration_ms": {"type": "integer", "minimum": 0}
+        },
+        "additionalProperties": false
+      }
+    },
+    "memory": {
+      "type": "object",
+      "properties": {
+        "process_bytes": {"type": "integer", "minimum": 0},
+        "process_peak_bytes": {"type": "integer", "minimum": 0},
+        "process_limit_bytes": {"type": "integer", "minimum": 0},
+        "system_total_bytes": {"type": "integer", "minimum": 0},
+        "system_available_bytes": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": false
+    },
+    "cpu": {
+      "type": "object",
+      "properties": {
+        "load_1m": {"type": "number", "minimum": 0},
+        "load_5m": {"type": "number", "minimum": 0},
+        "load_15m": {"type": "number", "minimum": 0},
+        "cores": {"type": "integer", "minimum": 1}
+      },
+      "additionalProperties": false
+    },
+    "disk": {
+      "type": "object",
+      "properties": {
+        "free_bytes": {"type": "integer", "minimum": 0},
+        "total_bytes": {"type": "integer", "minimum": 0},
+        "used_percent": {"type": "number", "minimum": 0, "maximum": 100}
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

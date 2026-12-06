@@ -1,0 +1,30 @@
+name: Release zip
+
+# The annotated tag vX.Y.Z is created only after the RC is merged into master; this builds the installable zip.
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check plugin version
+        run: |
+          header=$(grep -m1 -E '^ \* Version:' healthcheck-controleonline.php | awk '{print $3}')
+          test "v$header" = "$GITHUB_REF_NAME" || { echo "::error::Tag $GITHUB_REF_NAME != plugin version $header"; exit 1; }
+      - name: Build zip
+        run: |
+          mkdir -p build/healthcheck-controleonline
+          cp -r healthcheck-controleonline.php uninstall.php includes readme.txt LICENSE build/healthcheck-controleonline/
+          cd build && zip -qr healthcheck-controleonline.zip healthcheck-controleonline
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "Plugin WordPress $GITHUB_REF_NAME. Instale pelo zip abaixo (Plugins > Adicionar novo > Enviar plugin)."
+          gh release upload "$GITHUB_REF_NAME" build/healthcheck-controleonline.zip --clobber
