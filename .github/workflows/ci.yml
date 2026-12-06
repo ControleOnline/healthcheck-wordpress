@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, staging, master]
+  push:
+    branches: [dev, master]
+
+permissions:
+  contents: read
+
+jobs:
+  phpunit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.1', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - name: Lint
+        run: find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: Plugin header and constant match
+        run: |
+          header=$(grep -m1 -E '^ \* Version:' healthcheck-controleonline.php | awk '{print $3}')
+          constant=$(grep -m1 "define('COHC_VERSION'" healthcheck-controleonline.php | sed -E "s/.*'([0-9.]+)'.*/\1/")
+          test "$header" = "$constant" || { echo "::error::Version header $header != COHC_VERSION $constant"; exit 1; }
+      - run: composer update --no-interaction --no-progress
+      - run: vendor/bin/phpunit

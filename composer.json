@@ -1,0 +1,17 @@
+{
+    "name": "controleonline/healthcheck-wordpress",
+    "description": "WordPress healthcheck plugin of Controle Online: healthcheck-sdk contract and self-registration in the monitors.",
+    "type": "wordpress-plugin",
+    "license": "MIT",
+    "homepage": "https://github.com/ControleOnline/healthcheck-wordpress/wiki",
+    "keywords": ["wordpress", "healthcheck", "monitoring", "ControleOnline"],
+    "authors": [{"name": "Controle Online", "email": "ti@controleonline.com"}],
+    "require": {
+        "php": ">=7.4"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^9.6",
+        "justinrainbow/json-schema": "^5.2 || ^6.0"
+    },
+    "config": {"sort-packages": true}
+}

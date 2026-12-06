@@ -1,0 +1,4 @@
+[submodule "docs/wiki"]
+	path = docs/wiki
+	url = https://github.com/ControleOnline/healthcheck-wordpress.wiki.git
+	branch = master
