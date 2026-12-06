@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/ControleOnline/healthcheck-sdk/master/schema/registration.schema.json",
+  "title": "Controle Online monitor registration payload (contract v1)",
+  "description": "POST {monitor}/monitor/register with header 'Authorization: Bearer <client registration token>'. Idempotent: the same client + url updates the same service. Responses: 200/201 {\"status\":\"registered\",\"id\":\"...\"}, 401 invalid token, 422 invalid payload.",
+  "type": "object",
+  "required": ["url", "name", "client"],
+  "properties": {
+    "url": {"type": "string", "format": "uri", "pattern": "^https?://", "maxLength": 2048, "description": "Public URL of the health endpoint."},
+    "name": {"type": "string", "minLength": 1, "maxLength": 120},
+    "client": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,59}$", "description": "Client (company) identifier in the monitor."},
+    "version": {"type": "string", "maxLength": 64},
+    "environment": {"type": "string", "maxLength": 40},
+    "sdk": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": {"type": "string", "maxLength": 80},
+        "version": {"type": "string", "maxLength": 40}
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
