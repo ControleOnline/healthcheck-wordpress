@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "rc": 1,
+  "branch": "rc/1.0.0-rc.1",
+  "baseMaster": "e6e6fccff024579fdfa1bd88f9d5954a2c191313",
+  "tasks": [1857],
+  "frozen": true,
+  "repositories": {
+    "ControleOnline/healthcheck-wordpress": "75049590beb5f30eaeb5ef244ec0868b0309bc88"
+  }
+}
