@@ -124,14 +124,14 @@ final class ReportTest extends TestCase
     {
         file_put_contents($this->dir . '/proc/stat', "cpu  100 0 0 800 100 0 0 0\n");
         file_put_contents($this->dir . '/proc/cpuinfo', "processor\t: 0\nprocessor\t: 1\n");
-        file_put_contents($this->dir . '/proc/diskstats', "   8       0 sda 10 0 1000 5 20 0 2000 9 0 1000 0\n");
+        file_put_contents($this->dir . '/proc/diskstats', " 250       0 sda 10 0 1000 5 20 0 2000 9 0 1000 0\n");
         file_put_contents($this->dir . '/one.log', str_repeat('a', 30));
         $metrics = $this->metrics(array('one' => $this->dir . '/one.log', 'gone' => $this->dir . '/nope'));
         $metrics->collect();
         $raw = $metrics->raw();
         $raw['time'] -= 10;
         file_put_contents($this->dir . '/proc/stat', "cpu  150 0 0 830 120 0 0 0\n");
-        file_put_contents($this->dir . '/proc/diskstats', "   8       0 sda 10 0 3000 5 20 0 2000 9 0 6000 0\n");
+        file_put_contents($this->dir . '/proc/diskstats', " 250       0 sda 10 0 3000 5 20 0 2000 9 0 6000 0\n");
         $second = $metrics->collect($raw);
 
         self::assertSame(2, $second['cpu']['cores']);
