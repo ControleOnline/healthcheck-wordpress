@@ -20,6 +20,9 @@ final class COHC_Plugin
         add_action('admin_post_cohc_register', array(self::class, 'registerNow'));
         add_action(COHC_Registrar::RETRY_HOOK, array(self::class, 'cron'));
         add_action(COHC_Registrar::DAILY_HOOK, array(self::class, 'cronDaily'));
+        add_filter('cron_schedules', array(self::class, 'cronSchedules'));
+        add_action(COHC_Metrics::CRON_HOOK, array(self::class, 'collectMetrics'));
+        add_action('init', array(self::class, 'scheduleMetrics'));
         foreach (array(COHC_Settings::OPTION, COHC_Settings::TOKEN_OPTION) as $option) {
             add_action('add_option_' . $option, array(self::class, 'settingsChanged'));
             add_action('update_option_' . $option, array(self::class, 'settingsChanged'));
@@ -47,7 +50,7 @@ final class COHC_Plugin
             $wpdb->suppress_errors($previous);
 
             return $ok;
-        }, COHC_Settings::get()['version'], ABSPATH);
+        }, COHC_Settings::get()['version'], COHC_Metrics::forSite());
 
         $response = new WP_REST_Response($report, COHC_Report::httpStatus($report));
         $response->header('Cache-Control', 'no-store, max-age=0');
@@ -60,11 +63,35 @@ final class COHC_Plugin
         if (!wp_next_scheduled(COHC_Registrar::DAILY_HOOK)) {
             wp_schedule_event(time() + COHC_Registrar::RENEW_SECONDS, 'daily', COHC_Registrar::DAILY_HOOK);
         }
+        self::scheduleMetrics();
         COHC_Registrar::run(true);
+    }
+
+    /** @param array<string, array{interval: int, display: string}> $schedules */
+    public static function cronSchedules($schedules): array
+    {
+        $schedules = is_array($schedules) ? $schedules : array();
+        $schedules[COHC_Metrics::CRON_SCHEDULE] = array('interval' => COHC_Metrics::INTERVAL, 'display' => 'Healthcheck Controle Online (1 min)');
+
+        return $schedules;
+    }
+
+    /** Server metrics every minute by WP-Cron (also after plugin updates, which skip the activation hook). */
+    public static function scheduleMetrics(): void
+    {
+        if (!wp_next_scheduled(COHC_Metrics::CRON_HOOK)) {
+            wp_schedule_event(time() + 5, COHC_Metrics::CRON_SCHEDULE, COHC_Metrics::CRON_HOOK);
+        }
+    }
+
+    public static function collectMetrics(): void
+    {
+        COHC_Metrics::forSite()->refresh(false);
     }
 
     public static function deactivate(): void
     {
+        wp_clear_scheduled_hook(COHC_Metrics::CRON_HOOK);
         wp_clear_scheduled_hook(COHC_Registrar::DAILY_HOOK);
         wp_clear_scheduled_hook(COHC_Registrar::RETRY_HOOK);
     }
