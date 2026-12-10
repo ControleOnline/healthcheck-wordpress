@@ -8,7 +8,8 @@
 require __DIR__ . '/../vendor/autoload.php';
 
 define('ABSPATH', sys_get_temp_dir() . '/');
-define('COHC_VERSION', '1.0.0');
+define('COHC_VERSION', '1.1.0');
+define('WP_CONTENT_DIR', sys_get_temp_dir() . '/wp-content');
 define('COHC_FILE', dirname(__DIR__) . '/healthcheck-controleonline.php');
 
 function wp_test_reset(): void
@@ -122,5 +123,6 @@ function wp_schedule_single_event($timestamp, $hook)
 }
 
 require dirname(__DIR__) . '/includes/class-cohc-report.php';
+require dirname(__DIR__) . '/includes/class-cohc-metrics.php';
 require dirname(__DIR__) . '/includes/class-cohc-settings.php';
 require dirname(__DIR__) . '/includes/class-cohc-registrar.php';

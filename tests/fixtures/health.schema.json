@@ -1,54 +1,402 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/ControleOnline/healthcheck-sdk/master/schema/health.schema.json",
-  "title": "Controle Online health report (contract v1)",
-  "description": "Response of a healthcheck endpoint (SDK, WordPress plugin, frontends). HTTP 200 for ok/degraded, 503 for down. Blocks that cannot be read are omitted. Never contains paths, secrets or dependency versions.",
+  "title": "Controle Online health report (contract 1.1)",
+  "description": "Response of a healthcheck endpoint (SDK, WordPress plugin, frontends). HTTP 200 for ok/degraded, 503 for down. Server metrics come from a snapshot collected at most once a minute (never per request); collected_at/collected_age_seconds tell its age. When metrics are on, every metrics block has all of its keys and a value that cannot be read is null. Never contains paths, file names, environment variables, secrets or dependency versions. Contract 1.1 only adds fields to 1.0 (health.v1.schema.json).",
   "type": "object",
-  "required": ["status", "version", "timestamp"],
+  "required": [
+    "status",
+    "version",
+    "timestamp"
+  ],
   "properties": {
-    "status": {"type": "string", "enum": ["ok", "degraded", "down"]},
-    "version": {"type": "string", "minLength": 1, "maxLength": 64, "description": "Application version."},
-    "timestamp": {"type": "string", "format": "date-time"},
+    "status": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "degraded",
+        "down"
+      ]
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "Application version."
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this response was built (UTC)."
+    },
+    "contract": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+$",
+      "description": "Contract version of this document (1.1). Absent in 1.0."
+    },
+    "collected_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "ISO-8601 with offset: when the server metrics were collected. null = never collected. Present when metrics are on."
+    },
+    "collected_age_seconds": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Age of the server metrics when the response was built. null = never collected."
+    },
     "checks": {
       "type": "object",
-      "propertyNames": {"pattern": "^[a-z0-9_.-]{1,40}$"},
+      "propertyNames": {
+        "pattern": "^[a-z0-9_.-]{1,40}$"
+      },
       "additionalProperties": {
         "type": "object",
-        "required": ["status"],
+        "required": [
+          "status"
+        ],
         "properties": {
-          "status": {"type": "string", "enum": ["ok", "degraded", "down"]},
-          "duration_ms": {"type": "integer", "minimum": 0}
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded",
+              "down"
+            ]
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 0
+          }
         },
         "additionalProperties": false
       }
     },
+    "host": {
+      "type": "object",
+      "description": "Host.",
+      "required": [
+        "os",
+        "uptime_seconds"
+      ],
+      "properties": {
+        "os": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 40,
+          "description": "PHP_OS_FAMILY: Linux, Windows, BSD, Darwin..."
+        },
+        "uptime_seconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
     "memory": {
       "type": "object",
+      "description": "Memory. process_* = the PHP process that collected; system_* and swap_* from /proc/meminfo (Linux).",
+      "required": [
+        "process_bytes",
+        "process_peak_bytes",
+        "process_limit_bytes",
+        "system_total_bytes",
+        "system_available_bytes",
+        "system_used_bytes",
+        "system_used_percent",
+        "swap_total_bytes",
+        "swap_used_bytes"
+      ],
       "properties": {
-        "process_bytes": {"type": "integer", "minimum": 0},
-        "process_peak_bytes": {"type": "integer", "minimum": 0},
-        "process_limit_bytes": {"type": "integer", "minimum": 0},
-        "system_total_bytes": {"type": "integer", "minimum": 0},
-        "system_available_bytes": {"type": "integer", "minimum": 0}
+        "process_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "process_peak_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "process_limit_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "memory_limit; null when unlimited."
+        },
+        "system_total_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "system_available_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "system_used_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "system_used_percent": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "swap_total_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "swap_used_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
       },
       "additionalProperties": false
     },
     "cpu": {
       "type": "object",
+      "description": "CPU. usage_percent/iowait_percent are averages since the previous collection (null on the first one).",
+      "required": [
+        "cores",
+        "load_1m",
+        "load_5m",
+        "load_15m",
+        "load_percent",
+        "usage_percent",
+        "iowait_percent"
+      ],
       "properties": {
-        "load_1m": {"type": "number", "minimum": 0},
-        "load_5m": {"type": "number", "minimum": 0},
-        "load_15m": {"type": "number", "minimum": 0},
-        "cores": {"type": "integer", "minimum": 1}
+        "cores": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "load_1m": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "load_5m": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "load_15m": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "load_percent": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "load_1m / cores * 100 (may exceed 100)."
+        },
+        "usage_percent": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "iowait_percent": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        }
       },
       "additionalProperties": false
     },
     "disk": {
       "type": "object",
+      "description": "Disk holding the configured path. read_bytes/write_bytes are cumulative since boot (device of the path, or the sum of the physical disks when the device is not listed); *_per_second and busy_percent are averages since the previous collection.",
+      "required": [
+        "total_bytes",
+        "used_bytes",
+        "free_bytes",
+        "used_percent",
+        "read_bytes",
+        "write_bytes",
+        "read_bytes_per_second",
+        "write_bytes_per_second",
+        "busy_percent"
+      ],
       "properties": {
-        "free_bytes": {"type": "integer", "minimum": 0},
-        "total_bytes": {"type": "integer", "minimum": 0},
-        "used_percent": {"type": "number", "minimum": 0, "maximum": 100}
+        "total_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "used_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "free_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "used_percent": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "read_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "write_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "read_bytes_per_second": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "write_bytes_per_second": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "busy_percent": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "additionalProperties": false
+    },
+    "logs": {
+      "type": "object",
+      "description": "Size of the configured log folders/files, by name (the path is never returned).",
+      "required": [
+        "total_bytes",
+        "items"
+      ],
+      "properties": {
+        "total_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Sum of the items that could be read; null when none."
+        },
+        "items": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z0-9_.-]{1,40}$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "description": "One log entry; values null when the path does not exist or cannot be read.",
+            "required": [
+              "bytes",
+              "files",
+              "largest_file_bytes",
+              "truncated"
+            ],
+            "properties": {
+              "bytes": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "files": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "largest_file_bytes": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "truncated": {
+                "type": "boolean",
+                "description": "Stopped at logs_max_files or the 1 s time budget: the values are a lower bound."
+              }
+            },
+            "additionalProperties": false
+          }
+        }
       },
       "additionalProperties": false
     }
