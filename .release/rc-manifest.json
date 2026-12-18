@@ -1,11 +1,15 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "rc": 1,
-  "branch": "rc/1.0.0-rc.1",
-  "baseMaster": "e6e6fccff024579fdfa1bd88f9d5954a2c191313",
-  "tasks": [1857],
+  "branch": "rc/1.1.0-rc.1",
+  "baseMaster": "adba252fe434fac4dc7c65b34bbe924a54bdbec9",
+  "baseTag": "v1.0.0",
+  "tasks": [
+    5
+  ],
+  "taskRepository": "ControleOnline/healthcheck-sdk",
   "frozen": true,
   "repositories": {
-    "ControleOnline/healthcheck-wordpress": "75049590beb5f30eaeb5ef244ec0868b0309bc88"
+    "ControleOnline/healthcheck-wordpress": "28c885d829405ba6c4d4e3b49cc66132111525a9"
   }
 }
